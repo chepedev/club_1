@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lotaje Club 1%</title>
+<meta name="claude:search" content="Calculadora de lotaje para Nasdaq, US30 y oro con la gestión de una estrategia de rompimiento de zonas: lotes para la primera y segunda entrada, escalera de salidas en R, margen y costo de spread. Incluye un análisis de cuánto riesgo por operación aguanta la estrategia según simulaciones de caídas. Tarjetas verdes y blancas, tipo calculadora de position sizing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--g:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--bg:light-dark(#fff,#0c1714);--ink:light-dark(#10221d,#e8f0ec);--mut:light-dark(#53645e,#9db0a8);--line:light-dark(#d9e3de,#24352f);--card:light-dark(#f4f8f5,#13231e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h2{font-size:clamp(26px,4vw,36px);margin-bottom:10px}
+.band{padding-block:clamp(26px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.mut{color:var(--mut)}
+input,select,button{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{background:var(--g);color:#fff}
+#top h1{font-size:clamp(34px,6vw,52px)}
+#top p{margin:8px 0 0;color:var(--lime);max-width:62ch}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px;margin-top:24px}
+.ctl label{display:block;font-size:14px;color:var(--lime);margin-bottom:6px}
+.ctl input,.ctl select{width:100%;min-height:46px;padding:8px 12px;border-radius:10px;border:1px solid #ffffff40;background:#ffffff14;color:#fff}
+.ctl select option{color:#10221d}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;min-height:46px;border-radius:10px;border:1px solid #ffffff40;background:transparent;color:#fff;cursor:pointer;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--lime);color:var(--g);border-color:var(--lime)}
+.big{display:flex;flex-wrap:wrap;gap:10px 36px;margin-top:26px;padding-top:20px;border-top:1px solid #ffffff30}
+.big div{font-size:14px;color:var(--lime)}
+.big b{display:block;font:700 clamp(30px,5vw,44px)/1.05 "Inter Tight",sans-serif;color:#fff}
+.warn{margin-top:14px;padding:10px 14px;border-radius:10px;background:var(--coral);color:#2a0b05;font-weight:500;display:none}
+</style>
+<header id="top" class="band"><div class="wrap">
+  <h1>Lotaje Club 1%</h1>
+  <p>Lotes para Nasdaq, US30 y oro con la gestión vigente de Fran: stop fijo, mitad en 1R, segunda entrada a medio riesgo.</p>
+  <div class="ctl">
+    <div><label for="saldo">Saldo total (billetera + cuenta de trading), USD</label><input id="saldo" type="number" inputmode="decimal" min="0" step="50" value="6500"></div>
+    <div><label for="riesgo">Riesgo por operación, %</label>
+      <div class="seg" id="presets"><button type="button" data-r="1">1%</button><button type="button" data-r="2">2%</button><button type="button" data-r="3">3%</button><input id="riesgo" type="number" inputmode="decimal" min="0.1" max="10" step="0.1" value="3" aria-label="Riesgo personalizado" style="max-width:84px"></div></div>
+    <div><label for="broker">Bróker (spread promedio)</label><select id="broker"><option value="std">Exness Standard</option><option value="pro">Exness Pro</option><option value="pep">Pepperstone</option></select></div>
+    <div><label for="lev">Apalancamiento 1:</label><input id="lev" type="number" inputmode="numeric" min="1" step="100" value="2000"></div>
+  </div>
+  <div class="big">
+    <div>Arriesgas por operación<b id="rUsd">—</b></div>
+    <div>Segunda entrada (medio riesgo)<b id="r2Usd">—</b></div>
+    <div>Cuenta de trading mínima<b id="minAcc">—</b></div>
+  </div>
+  <div class="warn" id="warn"></div>
+</div></header>
+
+<style>
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h3{font-size:28px}
+.card .when{font-size:14px;color:var(--mut);margin:4px 0 14px}
+.lots{display:flex;gap:18px;flex-wrap:wrap;padding:14px 0;border-block:1px solid var(--line)}
+.lots div{font-size:14px;color:var(--mut)}
+.lots b{display:block;font:700 40px/1 "Inter Tight",sans-serif;color:var(--ink);margin-top:4px}
+.lots small{display:block;font-size:13px;color:var(--mut);margin-top:4px}
+.inp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.inp label{font-size:13px;color:var(--mut);display:block}
+.inp input{width:100%;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:6px 8px}
+.ladder{list-style:none;margin:6px 0 0;padding:0}
+.ladder li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.ladder li span:last-child{font-weight:600;text-align:end}
+.px{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:14px;align-items:end}
+.px label{font-size:13px;color:var(--mut);display:block}
+.px input{width:100%;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:6px 8px}
+.dir{display:flex;gap:4px}
+.dir button{min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+.dir button[aria-pressed=true]{background:var(--g);color:#fff;border-color:var(--g)}
+.foot{font-size:14px;color:var(--mut);margin-top:12px}
+.foot b{color:var(--ink)}
+.bad{color:var(--coral)}
+</style>
+<section class="band"><div class="wrap">
+  <h2>Lotes por mercado</h2>
+  <p class="mut" style="margin:0 0 18px">Fran enseña a abrir dos órdenes de medio lotaje: una se cierra en 1R y la otra sigue. Los precios de margen son aproximados; cámbialos por el precio del momento.</p>
+  <div id="cards"></div>
+</div></section>
+
+<style>
+#riesgoMax{background:var(--lime);color:#10221d}
+#riesgoMax .mut{color:#3e5a50}
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin:18px 0 26px}
+.verdict div{background:#fff;border-radius:14px;padding:16px}
+.verdict b{display:block;font:700 34px/1.05 "Inter Tight",sans-serif;color:var(--g)}
+.verdict div.hot b{color:#c4321c}
+.bars{display:grid;gap:14px}
+.row{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center}
+.row>b{font:700 22px "Inter Tight",sans-serif}
+.trk{display:grid;gap:4px}
+.bar{height:22px;border-radius:6px;display:flex;align-items:center;padding-inline:8px;font-size:13px;font-weight:600;white-space:nowrap;color:#fff}
+.bar.a{background:#2f7d6b}.bar.b{background:var(--g)}.bar.c{background:#c4321c}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:6px 0 16px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+</style>
+<section id="riesgoMax" class="band"><div class="wrap">
+  <h2>El tope razonable es 3% por operación; 2% si quieres dormir tranquilo</h2>
+  <p class="mut" style="margin:0;max-width:75ch">Análisis de las 152 operaciones con resultado que Fran ejecutó de mayo a noviembre (sin diciembre), del proyecto Club 1%. La ventaja existe en el registro, pero lo que limita el riesgo no es la ganancia esperada, sino la caída que vas a aguantar.</p>
+  <div class="verdict">
+    <div><span>Registro de Fran, may–nov</span><b>71,5% · +0,65R</b><span class="mut">win rate y ganancia media por operación; ganadora +1,38R, perdedora −0,92R</span></div>
+    <div><span>Kelly realista (escenario B)</span><b>30% · ¼ = 7,5%</b><span class="mut">lo máximo teórico; nadie serio usa más de ¼ de Kelly</span></div>
+    <div class="hot"><span>A 4% o más</span><b>1 de cada 6</b><span class="mut">años simulados (escenario B) con una caída de 30% o peor; a 5%, 4 de cada 10</span></div>
+  </div>
+  <h3 style="font-size:22px;margin-bottom:6px">La peor caída esperable en un año (95% de los casos), según el riesgo</h3>
+  <div class="key"><span><i style="background:#2f7d6b"></i>A · registro tal cual</span><span><i style="background:#00463c"></i>B · realista: +13 sesiones perdidas sin grabar y spread de Exness</span><span><i style="background:#c4321c"></i>C · pesimista: B y además pierdes 1 de cada 10 ganadoras de Fran</span></div>
+  <div class="bars" id="bars"></div>
+</div></section>
+
+
+<script>
+{
+const SPREAD={std:{NAS:1.12,US30:1.0,XAU:0.20},pro:{NAS:0.78,US30:0.7,XAU:0.14},pep:{NAS:1.0,US30:2.0,XAU:0.15}};
+const M=[
+ {k:'NAS',name:'Nasdaq 100',sym:'USTEC',when:'Mañana · 9:30 Nueva York (8:30 a.m. CR en invierno)',stop:25,vpp:1,price:30000,night:false,dec:2},
+ {k:'US30',name:'US30',sym:'US30',when:'Mañana · 9:30 Nueva York (8:30 a.m. CR en invierno)',stop:30,vpp:1,price:52000,night:false,dec:2},
+ {k:'XAU',name:'Oro',sym:'XAUUSD',when:'Noche · 9 p.m. Nueva York (8 p.m. CR), lunes a jueves',stop:4,vpp:100,price:4300,night:true,dec:2}
+];
+const KEY='lotaje-club1-v1';
+let st={saldo:6500,riesgo:3,broker:'std',lev:2000,m:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)st=Object.assign(st,s,{m:Object.assign({},s.m||{})})}catch(e){}
+M.forEach(m=>{st.m[m.k]=Object.assign({stop:m.stop,vpp:m.vpp,price:m.price,entry:'',dir:'venta'},st.m[m.k]||{})});
+const $=id=>document.getElementById(id);
+const usd=(v,d=0)=>'$'+Number(v).toLocaleString('es-CR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fl=(x,s)=>Math.floor(x/s+1e-9)*s;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+$('cards').innerHTML=M.map(m=>`<article class="card" id="c-${m.k}">
+ <h3>${m.name}</h3><div class="when">${m.sym} · ${m.when}</div>
+ <div class="lots"><div>Entrada 1<b data-o="l1">—</b><small data-o="l1s"></small></div><div>Entrada 2 (½ riesgo)<b data-o="l2">—</b><small data-o="l2s"></small></div></div>
+ <div class="inp">
+  <div><label for="${m.k}-stop">Stop (puntos)</label><input id="${m.k}-stop" data-f="stop" type="number" inputmode="decimal" step="0.1" min="0.1"></div>
+  <div><label for="${m.k}-vpp">$ por punto, 1 lote</label><input id="${m.k}-vpp" data-f="vpp" type="number" inputmode="decimal" step="1" min="0.01"></div>
+  <div><label for="${m.k}-price">Precio aprox.</label><input id="${m.k}-price" data-f="price" type="number" inputmode="decimal" step="1" min="1"></div>
+ </div>
+ <ul class="ladder" data-o="lad"></ul>
+ <div class="px"><div><label for="${m.k}-entry">Precio de entrada (opcional)</label><input id="${m.k}-entry" data-f="entry" type="number" inputmode="decimal" step="0.01" placeholder="Para ver stop y objetivos"></div>
+  <div class="dir" role="group" aria-label="Dirección"><button type="button" data-d="compra">Compra</button><button type="button" data-d="venta">Venta</button></div></div>
+ <ul class="ladder" data-o="prices"></ul>
+ <p class="foot" data-o="foot"></p>
+</article>`).join('');
+function calc(){
+ const saldo=+st.saldo||0, r=(+st.riesgo||0)/100, lev=Math.max(1,+st.lev||1);
+ const risk=saldo*r, sp=SPREAD[st.broker];
+ $('rUsd').textContent=usd(risk,0); $('r2Usd').textContent=usd(risk/2,0);
+ document.querySelectorAll('#presets button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.r===+st.riesgo)));
+ let need=0, warns=[];
+ M.forEach(m=>{
+  const s=st.m[m.k], c=$('c-'+m.k), o=n=>c.querySelector(`[data-o="${n}"]`);
+  const stop=+s.stop||0, vpp=+s.vpp||0, price=+s.price||0;
+  const half=stop>0&&vpp>0?fl(risk/(stop*vpp)/2,0.01):0, l1=+(half*2).toFixed(2);
+  const half2=stop>0&&vpp>0?fl(risk/2/(stop*vpp)/2,0.01):0, l2=+(half2*2).toFixed(2);
+  const real=l1*stop*vpp, R=real;
+  o('l1').textContent=l1.toFixed(2); o('l1s').textContent=half>0?`2 órdenes de ${half.toFixed(2)} · riesgo real ${usd(real,0)}`:'Riesgo muy chico para el lote mínimo';
+  o('l2').textContent=l2.toFixed(2); o('l2s').textContent=half2>0?`2 órdenes de ${half2.toFixed(2)}`:'No alcanza el lote mínimo';
+  const be=m.night?1:2, fin=m.night?2:3, tot=0.5*1+0.5*fin;
+  o('lad').innerHTML=[
+   [`1R · +${(stop).toFixed(m.k==='XAU'?1:0)} pts: cierras la mitad`,`+${usd(R*0.5,0)}`],
+   [`${be}R: stop de la otra mitad a la entrada`,''],
+   [`${fin}R · +${(stop*fin).toFixed(m.k==='XAU'?1:0)} pts: cierras el resto`,`+${usd(R*0.5*fin,0)}`],
+   [`Si llega todo (${tot.toString().replace('.',',')}R)`,`+${usd(R*tot,0)}`],
+   [`Si toca el stop`,`−${usd(R,0)}`]
+  ].map(([a,b])=>`<li><span>${a}</span><span>${b}</span></li>`).join('');
+  c.querySelectorAll('.dir button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.d===s.dir)));
+  const e=parseFloat(s.entry), sg=s.dir==='compra'?1:-1;
+  o('prices').innerHTML=isFinite(e)&&stop>0?[[`Stop`,e-sg*stop],[`1R (mitad)`,e+sg*stop],[`${be}R (stop a entrada)`,e+sg*stop*be],[`${fin}R (resto)`,e+sg*stop*fin]].map(([a,p])=>`<li><span>${a}</span><span>${p.toLocaleString('es-CR',{minimumFractionDigits:m.dec,maximumFractionDigits:m.dec})}</span></li>`).join(''):'';
+  const contract=m.k==='XAU'?vpp:vpp; const margin=l1*contract*price/lev;
+  const spCost=sp[m.k]*l1*vpp;
+  need=Math.max(need,margin+real);
+  o('foot').innerHTML=`Margen ≈ <b>${usd(margin,0)}</b> a 1:${lev}. Spread ≈ ${usd(spCost,0)} por entrada (${real>0?Math.round(spCost/real*100):0}% del riesgo)${spCost/real>0.04?' <span class="bad">— pesa en el resultado</span>':''}.`;
+  if(real>risk*1.001) warns.push(m.name);
+ });
+ const minAcc=Math.ceil(need*1.25/50)*50;
+ $('minAcc').textContent=usd(minAcc,0);
+ const w=$('warn'); const msgs=[];
+ if(+st.riesgo>3) msgs.push(`A ${st.riesgo}% estás por encima del tope que respalda el análisis de abajo (3%).`);
+ if(minAcc>saldo&&saldo>0) msgs.push('La cuenta de trading mínima supera tu saldo: sube el apalancamiento o baja el riesgo.');
+ w.textContent=msgs.join(' '); w.style.display=msgs.length?'block':'none';
+ save();
+}
+function bindInputs(){
+ [['saldo','saldo'],['riesgo','riesgo'],['lev','lev']].forEach(([id,k])=>{const el=$(id);el.value=st[k];el.addEventListener('input',()=>{st[k]=el.value;calc()})});
+ $('broker').value=st.broker;$('broker').addEventListener('change',e=>{st.broker=e.target.value;calc()});
+ document.querySelectorAll('#presets button').forEach(b=>b.addEventListener('click',()=>{st.riesgo=+b.dataset.r;$('riesgo').value=st.riesgo;calc()}));
+ M.forEach(m=>{const c=$('c-'+m.k);
+  c.querySelectorAll('[data-f]').forEach(el=>{el.value=st.m[m.k][el.dataset.f];el.addEventListener('input',()=>{st.m[m.k][el.dataset.f]=el.value;calc()})});
+  c.querySelectorAll('.dir button').forEach(b=>b.addEventListener('click',()=>{st.m[m.k].dir=b.dataset.d;calc()}));
+ });
+}
+const SIM=[
+ {r:1,a:5.9,b:10.1,c:13.4,pa:0,pb:0,pc:0},
+ {r:2,a:11.4,b:18.9,c:25.5,pa:0,pb:0.1,pc:1.5},
+ {r:3,a:16.8,b:27.1,c:35.7,pa:0,pb:2.2,pc:16.0},
+ {r:4,a:21.7,b:35.1,c:44.7,pa:0.1,pb:16.2,pc:48.0},
+ {r:5,a:26.9,b:41.6,c:53.2,pa:2.4,pb:41.1,pc:79.7}
+];
+const pct=v=>v.toLocaleString('es-CR',{maximumFractionDigits:1})+'%';
+$('bars').innerHTML=SIM.map(s=>`<div class="row"><b>${s.r}%</b><div class="trk">${['a','b','c'].map(k=>`<div class="bar ${k}" style="width:max(${(s[k]/60*100).toFixed(1)}%,4.5em)">−${pct(s[k])}</div>`).join('')}</div></div>`).join('');
+bindInputs();calc();
+}
+</script>
+</body>
+</html>
