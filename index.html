@@ -34,6 +34,8 @@ input,select,button{font:inherit;font-size:16px;color:inherit}
 .ctl label{display:block;font-size:14px;color:var(--lime);margin-bottom:6px}
 .ctl input,.ctl select{width:100%;min-height:46px;padding:8px 12px;border-radius:10px;border:1px solid #ffffff40;background:#ffffff14;color:#fff}
 .ctl select option{color:#10221d}
+.pre{position:relative}.pre span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--lime);font-weight:600;pointer-events:none}.ctl .pre input{padding-left:34px}
+.hint{display:block;font-size:13px;color:var(--lime);opacity:.85;margin-top:6px;line-height:1.4}
 .seg{display:flex;gap:6px}
 .seg button{flex:1;min-height:46px;border-radius:10px;border:1px solid #ffffff40;background:transparent;color:#fff;cursor:pointer;font-weight:600}
 .seg button[aria-pressed=true]{background:var(--lime);color:var(--g);border-color:var(--lime)}
@@ -50,7 +52,7 @@ input,select,button{font:inherit;font-size:16px;color:inherit}
     <div><label for="riesgo">Riesgo por operación, %</label>
       <div class="seg" id="presets"><button type="button" data-r="1">1%</button><button type="button" data-r="2">2%</button><button type="button" data-r="3">3%</button><input id="riesgo" type="number" inputmode="decimal" min="0.1" max="10" step="0.1" value="3" aria-label="Riesgo personalizado" style="max-width:84px"></div></div>
     <div><label for="broker">Bróker (spread promedio)</label><select id="broker"><option value="std">Exness Standard</option><option value="pro">Exness Pro</option><option value="pep">Pepperstone</option></select></div>
-    <div><label for="lev">Apalancamiento 1:</label><input id="lev" type="number" inputmode="numeric" min="1" step="100" value="2000"></div>
+    <div><label for="lev">Apalancamiento de tu cuenta</label><div class="pre"><span>1:</span><input id="lev" type="number" inputmode="numeric" min="1" step="100" value="2000"></div><small class="hint">Si tu cuenta es 1:200, escribe 200. Lo ves en los datos de tu cuenta en el bróker (por ejemplo 1:100, 1:200, 1:500 o 1:2000).</small></div>
   </div>
   <div class="big">
     <div>Arriesgas por operación<b id="rUsd">—</b></div>
