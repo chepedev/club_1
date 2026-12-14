@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lotaje Club 1%</title>
-<meta name="claude:search" content="Calculadora de lotaje para Nasdaq, US30 y oro con la gestión de una estrategia de rompimiento de zonas: lotes para la primera y segunda entrada, escalera de salidas en R, margen y costo de spread. Incluye un análisis de cuánto riesgo por operación aguanta la estrategia según simulaciones de caídas. Tarjetas verdes y blancas, tipo calculadora de position sizing.">
+<meta name="claude:search" content="Calculadora de lotaje para Nasdaq, US30 y oro con la gestión de una estrategia de rompimiento de zonas: lotes para la primera y segunda entrada, escalera de salidas en R, margen y costo de spread. Tarjetas verdes y blancas, tipo calculadora de position sizing.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -91,34 +91,6 @@ input,select,button{font:inherit;font-size:16px;color:inherit}
   <div id="cards"></div>
 </div></section>
 
-<style>
-#riesgoMax{background:var(--lime);color:#10221d}
-#riesgoMax .mut{color:#3e5a50}
-.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin:18px 0 26px}
-.verdict div{background:#fff;border-radius:14px;padding:16px}
-.verdict b{display:block;font:700 34px/1.05 "Inter Tight",sans-serif;color:var(--g)}
-.verdict div.hot b{color:#c4321c}
-.bars{display:grid;gap:14px}
-.row{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center}
-.row>b{font:700 22px "Inter Tight",sans-serif}
-.trk{display:grid;gap:4px}
-.bar{height:22px;border-radius:6px;display:flex;align-items:center;padding-inline:8px;font-size:13px;font-weight:600;white-space:nowrap;color:#fff}
-.bar.a{background:#2f7d6b}.bar.b{background:var(--g)}.bar.c{background:#c4321c}
-.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:6px 0 16px}
-.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-</style>
-<section id="riesgoMax" class="band"><div class="wrap">
-  <h2>El tope razonable es 3% por operación; 2% si quieres dormir tranquilo</h2>
-  <p class="mut" style="margin:0;max-width:75ch">Análisis de las 152 operaciones con resultado que Fran ejecutó de mayo a noviembre (sin diciembre), del proyecto Club 1%. La ventaja existe en el registro, pero lo que limita el riesgo no es la ganancia esperada, sino la caída que vas a aguantar.</p>
-  <div class="verdict">
-    <div><span>Registro de Fran, may–nov</span><b>71,5% · +0,65R</b><span class="mut">win rate y ganancia media por operación; ganadora +1,38R, perdedora −0,92R</span></div>
-    <div><span>Kelly realista (escenario B)</span><b>30% · ¼ = 7,5%</b><span class="mut">lo máximo teórico; nadie serio usa más de ¼ de Kelly</span></div>
-    <div class="hot"><span>A 4% o más</span><b>1 de cada 6</b><span class="mut">años simulados (escenario B) con una caída de 30% o peor; a 5%, 4 de cada 10</span></div>
-  </div>
-  <h3 style="font-size:22px;margin-bottom:6px">La peor caída esperable en un año (95% de los casos), según el riesgo</h3>
-  <div class="key"><span><i style="background:#2f7d6b"></i>A · registro tal cual</span><span><i style="background:#00463c"></i>B · realista: +13 sesiones perdidas sin grabar y spread de Exness</span><span><i style="background:#c4321c"></i>C · pesimista: B y además pierdes 1 de cada 10 ganadoras de Fran</span></div>
-  <div class="bars" id="bars"></div>
-</div></section>
 
 
 <script>
@@ -185,7 +157,7 @@ function calc(){
  const minAcc=Math.ceil(need*1.25/50)*50;
  $('minAcc').textContent=usd(minAcc,0);
  const w=$('warn'); const msgs=[];
- if(+st.riesgo>3) msgs.push(`A ${st.riesgo}% estás por encima del tope que respalda el análisis de abajo (3%).`);
+ if(+st.riesgo>3) msgs.push(`A ${st.riesgo}% estás por encima del tope recomendado de 3%.`);
  if(minAcc>saldo&&saldo>0) msgs.push('La cuenta de trading mínima supera tu saldo: sube el apalancamiento o baja el riesgo.');
  w.textContent=msgs.join(' '); w.style.display=msgs.length?'block':'none';
  save();
@@ -199,15 +171,6 @@ function bindInputs(){
   c.querySelectorAll('.dir button').forEach(b=>b.addEventListener('click',()=>{st.m[m.k].dir=b.dataset.d;calc()}));
  });
 }
-const SIM=[
- {r:1,a:5.9,b:10.1,c:13.4,pa:0,pb:0,pc:0},
- {r:2,a:11.4,b:18.9,c:25.5,pa:0,pb:0.1,pc:1.5},
- {r:3,a:16.8,b:27.1,c:35.7,pa:0,pb:2.2,pc:16.0},
- {r:4,a:21.7,b:35.1,c:44.7,pa:0.1,pb:16.2,pc:48.0},
- {r:5,a:26.9,b:41.6,c:53.2,pa:2.4,pb:41.1,pc:79.7}
-];
-const pct=v=>v.toLocaleString('es-CR',{maximumFractionDigits:1})+'%';
-$('bars').innerHTML=SIM.map(s=>`<div class="row"><b>${s.r}%</b><div class="trk">${['a','b','c'].map(k=>`<div class="bar ${k}" style="width:max(${(s[k]/60*100).toFixed(1)}%,4.5em)">−${pct(s[k])}</div>`).join('')}</div></div>`).join('');
 bindInputs();calc();
 }
 </script>
