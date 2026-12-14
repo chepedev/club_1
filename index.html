@@ -69,7 +69,7 @@ input,select,button{font:inherit;font-size:16px;color:inherit}
 .lots div{font-size:14px;color:var(--mut)}
 .lots b{display:block;font:700 40px/1 "Inter Tight",sans-serif;color:var(--ink);margin-top:4px}
 .lots small{display:block;font-size:13px;color:var(--mut);margin-top:4px}
-.inp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.inp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
 .inp label{font-size:13px;color:var(--mut);display:block}
 .inp input{width:100%;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:6px 8px}
 .ladder{list-style:none;margin:6px 0 0;padding:0}
@@ -87,11 +87,42 @@ input,select,button{font:inherit;font-size:16px;color:inherit}
 </style>
 <section class="band"><div class="wrap">
   <h2>Lotes por mercado</h2>
-  <p class="mut" style="margin:0 0 18px">Fran enseña a abrir dos órdenes de medio lotaje: una se cierra en 1R y la otra sigue. Los precios de margen son aproximados; cámbialos por el precio del momento.</p>
+  <p class="mut" style="margin:0 0 18px">El margen es aproximado, con precios de referencia de diciembre de 2026.</p>
   <div id="cards"></div>
 </div></section>
 
 
+
+<style>
+#info{border-top:1px solid var(--line)}
+#info .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px 48px}
+#info h2{font-size:clamp(22px,3vw,28px)}
+#info ol{padding-left:20px;margin:10px 0}
+#info li{margin:6px 0}
+#info p{margin:10px 0;max-width:70ch}
+#legal{font-size:14px;color:var(--mut)}
+#legal p{margin:8px 0}
+</style>
+<section id="info" class="band"><div class="wrap cols">
+  <div>
+    <h2>Cómo funciona la segunda entrada</h2>
+    <p>La estrategia permite como máximo dos operaciones por sesión:</p>
+    <ol>
+      <li>La primera va con el riesgo completo.</li>
+      <li>Si gana, la sesión termina. No hay segunda entrada.</li>
+      <li>Si toca el stop, puedes intentar una vez más, en otra zona o en el otro índice, con la mitad del riesgo. Eso es lo que muestra «Entrada 2».</li>
+      <li>Si la segunda también pierde, la sesión termina.</li>
+    </ol>
+    <p>Así, el peor día posible es una pérdida de 1,5 veces tu riesgo en lugar de 2. Con 3% por operación, un día malo cuesta −4,5% y no −6%.</p>
+  </div>
+  <div id="legal">
+    <h2 style="color:var(--ink)">Descargo de responsabilidad</h2>
+    <p>Esta calculadora es una herramienta de cálculo para uso personal y educativo. <b>No es asesoría financiera, de inversión ni de trading</b>, y no recomienda comprar ni vender ningún instrumento, ni usar ningún nivel de riesgo, estrategia o bróker.</p>
+    <p>Los resultados dependen por completo de los datos que tú ingresas y de supuestos que pueden no coincidir con tu cuenta: valor por punto, tamaño de contrato, lote mínimo, spread, apalancamiento y margen varían según el bróker, el tipo de cuenta y el momento. Los márgenes son estimaciones con precios de referencia fijos. Verifica siempre la especificación del símbolo y el cálculo en tu plataforma antes de abrir una operación.</p>
+    <p>Operar CFD, índices y metales con apalancamiento es de alto riesgo: puedes perder todo el capital que depositas, y la mayoría de las cuentas minoristas pierden dinero. Un stop loss no garantiza el precio de salida; los gaps, el deslizamiento y los spreads amplios pueden hacer que pierdas más de lo calculado. Los resultados pasados de cualquier estrategia no garantizan resultados futuros.</p>
+    <p>La herramienta se ofrece «tal cual», sin garantías de exactitud, integridad ni funcionamiento continuo. Quien la usa asume toda la responsabilidad por sus decisiones y sus resultados; el autor no responde por pérdidas, daños ni errores derivados de su uso. Si tienes dudas, consulta con un asesor financiero autorizado en tu país.</p>
+  </div>
+</div></section>
 
 <script>
 {
@@ -115,7 +146,6 @@ $('cards').innerHTML=M.map(m=>`<article class="card" id="c-${m.k}">
  <div class="inp">
   <div><label for="${m.k}-stop">Stop (puntos)</label><input id="${m.k}-stop" data-f="stop" type="number" inputmode="decimal" step="0.1" min="0.1"></div>
   <div><label for="${m.k}-vpp">$ por punto, 1 lote</label><input id="${m.k}-vpp" data-f="vpp" type="number" inputmode="decimal" step="1" min="0.01"></div>
-  <div><label for="${m.k}-price">Precio aprox.</label><input id="${m.k}-price" data-f="price" type="number" inputmode="decimal" step="1" min="1"></div>
  </div>
  <ul class="ladder" data-o="lad"></ul>
  <div class="px"><div><label for="${m.k}-entry">Precio de entrada (opcional)</label><input id="${m.k}-entry" data-f="entry" type="number" inputmode="decimal" step="0.01" placeholder="Para ver stop y objetivos"></div>
@@ -131,12 +161,12 @@ function calc(){
  let need=0, warns=[];
  M.forEach(m=>{
   const s=st.m[m.k], c=$('c-'+m.k), o=n=>c.querySelector(`[data-o="${n}"]`);
-  const stop=+s.stop||0, vpp=+s.vpp||0, price=+s.price||0;
-  const half=stop>0&&vpp>0?fl(risk/(stop*vpp)/2,0.01):0, l1=+(half*2).toFixed(2);
-  const half2=stop>0&&vpp>0?fl(risk/2/(stop*vpp)/2,0.01):0, l2=+(half2*2).toFixed(2);
+  const stop=+s.stop||0, vpp=+s.vpp||0, price=m.price;
+  const l1=stop>0&&vpp>0?+fl(risk/(stop*vpp),0.01).toFixed(2):0;
+  const l2=stop>0&&vpp>0?+fl(risk/2/(stop*vpp),0.01).toFixed(2):0;
   const real=l1*stop*vpp, R=real;
-  o('l1').textContent=l1.toFixed(2); o('l1s').textContent=half>0?`2 órdenes de ${half.toFixed(2)} · riesgo real ${usd(real,0)}`:'Riesgo muy chico para el lote mínimo';
-  o('l2').textContent=l2.toFixed(2); o('l2s').textContent=half2>0?`2 órdenes de ${half2.toFixed(2)}`:'No alcanza el lote mínimo';
+  o('l1').textContent=l1.toFixed(2); o('l1s').textContent=l1>0?`Riesgo real ${usd(real,0)}`:'Riesgo muy chico para el lote mínimo';
+  o('l2').textContent=l2.toFixed(2); o('l2s').textContent=l2>0?`Riesgo real ${usd(l2*stop*vpp,0)}`:'No alcanza el lote mínimo';
   const be=m.night?1:2, fin=m.night?2:3, tot=0.5*1+0.5*fin;
   o('lad').innerHTML=[
    [`1R · +${(stop).toFixed(m.k==='XAU'?1:0)} pts: cierras la mitad`,`+${usd(R*0.5,0)}`],
@@ -151,7 +181,7 @@ function calc(){
   const contract=m.k==='XAU'?vpp:vpp; const margin=l1*contract*price/lev;
   const spCost=sp[m.k]*l1*vpp;
   need=Math.max(need,margin+real);
-  o('foot').innerHTML=`Margen ≈ <b>${usd(margin,0)}</b> a 1:${lev}. Spread ≈ ${usd(spCost,0)} por entrada (${real>0?Math.round(spCost/real*100):0}% del riesgo)${spCost/real>0.04?' <span class="bad">— pesa en el resultado</span>':''}.`;
+  o('foot').innerHTML=`Margen aprox. <b>${usd(margin,0)}</b> a 1:${lev}. Spread ≈ ${usd(spCost,0)} por entrada (${real>0?Math.round(spCost/real*100):0}% del riesgo)${spCost/real>0.04?' <span class="bad">— pesa en el resultado</span>':''}.`;
   if(real>risk*1.001) warns.push(m.name);
  });
  const minAcc=Math.ceil(need*1.25/50)*50;
