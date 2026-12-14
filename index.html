@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lotaje Club 1%</title>
-<meta name="claude:search" content="Calculadora de lotaje para Nasdaq, US30 y oro con la gestión de una estrategia de rompimiento de zonas: lotes para la primera y segunda entrada, escalera de salidas en R, margen y costo de spread. Tarjetas verdes y blancas, tipo calculadora de position sizing.">
+<meta name="claude:search" content="Calculadora de lotaje para Nasdaq, US30 y oro con la gestión de una estrategia de rompimiento de zonas: lotes por operación, escalera de salidas en R, margen y costo de spread. Tarjetas verdes y blancas, tipo calculadora de position sizing.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -44,7 +44,7 @@ input,select,button{font:inherit;font-size:16px;color:inherit}
 </style>
 <header id="top" class="band"><div class="wrap">
   <h1>Lotaje Club 1%</h1>
-  <p>Lotes para Nasdaq, US30 y oro con la gestión vigente de Fran: stop fijo, mitad en 1R, segunda entrada a medio riesgo.</p>
+  <p>Lotes para Nasdaq, US30 y oro con la gestión vigente de Fran: stop fijo y mitad en 1R.</p>
   <div class="ctl">
     <div><label for="saldo">Saldo total (billetera + cuenta de trading), USD</label><input id="saldo" type="number" inputmode="decimal" min="0" step="50" value="6500"></div>
     <div><label for="riesgo">Riesgo por operación, %</label>
@@ -54,7 +54,6 @@ input,select,button{font:inherit;font-size:16px;color:inherit}
   </div>
   <div class="big">
     <div>Arriesgas por operación<b id="rUsd">—</b></div>
-    <div>Segunda entrada (medio riesgo)<b id="r2Usd">—</b></div>
     <div>Cuenta de trading mínima<b id="minAcc">—</b></div>
   </div>
   <div class="warn" id="warn"></div>
@@ -95,26 +94,12 @@ input,select,button{font:inherit;font-size:16px;color:inherit}
 
 <style>
 #info{border-top:1px solid var(--line)}
-#info .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px 48px}
 #info h2{font-size:clamp(22px,3vw,28px)}
-#info ol{padding-left:20px;margin:10px 0}
-#info li{margin:6px 0}
 #info p{margin:10px 0;max-width:70ch}
-#legal{font-size:14px;color:var(--mut)}
+#legal{font-size:14px;color:var(--mut);max-width:80ch}
 #legal p{margin:8px 0}
 </style>
-<section id="info" class="band"><div class="wrap cols">
-  <div>
-    <h2>Cómo funciona la segunda entrada</h2>
-    <p>La estrategia permite como máximo dos operaciones por sesión:</p>
-    <ol>
-      <li>La primera va con el riesgo completo.</li>
-      <li>Si gana, la sesión termina. No hay segunda entrada.</li>
-      <li>Si toca el stop, puedes intentar una vez más, en otra zona o en el otro índice, con la mitad del riesgo. Eso es lo que muestra «Entrada 2».</li>
-      <li>Si la segunda también pierde, la sesión termina.</li>
-    </ol>
-    <p>Así, el peor día posible es una pérdida de 1,5 veces tu riesgo en lugar de 2. Con 3% por operación, un día malo cuesta −4,5% y no −6%.</p>
-  </div>
+<section id="info" class="band"><div class="wrap">
   <div id="legal">
     <h2 style="color:var(--ink)">Descargo de responsabilidad</h2>
     <p>Esta calculadora es una herramienta de cálculo para uso personal y educativo. <b>No es asesoría financiera, de inversión ni de trading</b>, y no recomienda comprar ni vender ningún instrumento, ni usar ningún nivel de riesgo, estrategia o bróker.</p>
@@ -142,7 +127,7 @@ const fl=(x,s)=>Math.floor(x/s+1e-9)*s;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 $('cards').innerHTML=M.map(m=>`<article class="card" id="c-${m.k}">
  <h3>${m.name}</h3><div class="when">${m.sym} · ${m.when}</div>
- <div class="lots"><div>Entrada 1<b data-o="l1">—</b><small data-o="l1s"></small></div><div>Entrada 2 (½ riesgo)<b data-o="l2">—</b><small data-o="l2s"></small></div></div>
+ <div class="lots"><div>Lotaje<b data-o="l1">—</b><small data-o="l1s"></small></div></div>
  <div class="inp">
   <div><label for="${m.k}-stop">Stop (puntos)</label><input id="${m.k}-stop" data-f="stop" type="number" inputmode="decimal" step="0.1" min="0.1"></div>
   <div><label for="${m.k}-vpp">$ por punto, 1 lote</label><input id="${m.k}-vpp" data-f="vpp" type="number" inputmode="decimal" step="1" min="0.01"></div>
@@ -156,17 +141,15 @@ $('cards').innerHTML=M.map(m=>`<article class="card" id="c-${m.k}">
 function calc(){
  const saldo=+st.saldo||0, r=(+st.riesgo||0)/100, lev=Math.max(1,+st.lev||1);
  const risk=saldo*r, sp=SPREAD[st.broker];
- $('rUsd').textContent=usd(risk,0); $('r2Usd').textContent=usd(risk/2,0);
+ $('rUsd').textContent=usd(risk,0);
  document.querySelectorAll('#presets button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.r===+st.riesgo)));
  let need=0, warns=[];
  M.forEach(m=>{
   const s=st.m[m.k], c=$('c-'+m.k), o=n=>c.querySelector(`[data-o="${n}"]`);
   const stop=+s.stop||0, vpp=+s.vpp||0, price=m.price;
   const l1=stop>0&&vpp>0?+fl(risk/(stop*vpp),0.01).toFixed(2):0;
-  const l2=stop>0&&vpp>0?+fl(risk/2/(stop*vpp),0.01).toFixed(2):0;
   const real=l1*stop*vpp, R=real;
   o('l1').textContent=l1.toFixed(2); o('l1s').textContent=l1>0?`Riesgo real ${usd(real,0)}`:'Riesgo muy chico para el lote mínimo';
-  o('l2').textContent=l2.toFixed(2); o('l2s').textContent=l2>0?`Riesgo real ${usd(l2*stop*vpp,0)}`:'No alcanza el lote mínimo';
   const be=m.night?1:2, fin=m.night?2:3, tot=0.5*1+0.5*fin;
   o('lad').innerHTML=[
    [`1R · +${(stop).toFixed(m.k==='XAU'?1:0)} pts: cierras la mitad`,`+${usd(R*0.5,0)}`],
