@@ -114,6 +114,8 @@ input,select,button{font:inherit;font-size:16px;color:inherit}
 <script>
 {
 const SPREAD={std:{NAS:1.12,US30:1.0,XAU:0.20},pro:{NAS:0.78,US30:0.7,XAU:0.14},pep:{NAS:1.0,US30:2.0,XAU:0.15}};
+// Lote mínimo por bróker y mercado. Exness: 0.01. Pepperstone: 0.01 según su web; confirmar "Volumen mínimo" en la especificación del símbolo en MT5.
+const MINLOT={std:{NAS:0.01,US30:0.01,XAU:0.01},pro:{NAS:0.01,US30:0.01,XAU:0.01},pep:{NAS:0.01,US30:0.01,XAU:0.01}};
 const M=[
  {k:'NAS',name:'Nasdaq 100',sym:'USTEC',when:'Mañana · 9:30 Nueva York (8:30 a.m. CR en invierno)',stop:25,vpp:1,price:30000,night:false,dec:2},
  {k:'US30',name:'US30',sym:'US30',when:'Mañana · 9:30 Nueva York (8:30 a.m. CR en invierno)',stop:30,vpp:1,price:52000,night:false,dec:2},
@@ -149,9 +151,13 @@ function calc(){
  M.forEach(m=>{
   const s=st.m[m.k], c=$('c-'+m.k), o=n=>c.querySelector(`[data-o="${n}"]`);
   const stop=+s.stop||0, vpp=+s.vpp||0, price=m.price;
-  const l1=stop>0&&vpp>0?+fl(risk/(stop*vpp),0.01).toFixed(2):0;
+  const minLot=MINLOT[st.broker][m.k];
+  const calcLot=stop>0&&vpp>0?+fl(risk/(stop*vpp),0.01).toFixed(2):0;
+  const atMin=stop>0&&vpp>0&&risk>0&&calcLot<minLot;
+  const l1=atMin?minLot:calcLot;
   const real=l1*stop*vpp, R=real;
-  o('l1').textContent=l1.toFixed(2); o('l1s').textContent=l1>0?`Riesgo real ${usd(real,0)}`:'Riesgo muy chico para el lote mínimo';
+  o('l1').textContent=l1.toFixed(2);
+  o('l1s').innerHTML=atMin?`Lote mínimo del bróker · riesgo real ${usd(real,0)} <span class="bad">(más que tus ${usd(risk,0)})</span>`:l1>0?`Riesgo real ${usd(real,0)}`:'Ingresa stop y $ por punto';
   const be=m.night?1:2, fin=m.night?2:3, tot=0.5*1+0.5*fin;
   o('lad').innerHTML=[
    [`1R · +${(stop).toFixed(m.k==='XAU'?1:0)} pts: cierras la mitad`,`+${usd(R*0.5,0)}`],
