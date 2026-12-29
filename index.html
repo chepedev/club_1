@@ -4,22 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lotaje Club 1%</title>
-<meta name="claude:search" content="Calculadora de lotaje para Nasdaq, US30 y oro con la gestión de una estrategia de rompimiento de zonas: lotes por operación, escalera de salidas en R, margen y costo de spread. Tarjetas verdes y blancas, tipo calculadora de position sizing.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="claude:search" content="Calculadora de lotaje para Nasdaq, US30 y oro con la gestión de una estrategia de rompimiento de zonas: lotes por operación, escalera de salidas en R, margen y costo de spread. Tarjetas oscuras con azul, tipo calculadora de position sizing.">
+<meta name="theme-color" content="#08090D">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>
-:root{color-scheme:light dark;--g:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--bg:light-dark(#fff,#0c1714);--ink:light-dark(#10221d,#e8f0ec);--mut:light-dark(#53645e,#9db0a8);--line:light-dark(#d9e3de,#24352f);--card:light-dark(#f4f8f5,#13231e)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@font-face{font-family:Inter;font-weight:400 600;font-display:swap;src:url("fonts/inter-latin.woff2") format("woff2")}
+@font-face{font-family:"Inter Tight";font-weight:700;font-display:swap;src:url("fonts/inter-tight-700-latin.woff2") format("woff2")}
+/* Colores del Club 1%: siempre oscuro, como la página del club */
+:root{color-scheme:dark;--bg:#08090D;--panel:#01102E;--card:#11151F;--line:#263044;--borde:#66758F;--ink:#F4F7FB;--mut:#9AA7BD;--claro:#C3D3EA;--boton:#1164D2;--azul:linear-gradient(180deg,#2A8AF7,#1164D2);--mal:#FF6B61;--ojo:#F8D481}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;line-height:1.05;letter-spacing:-.02em;margin:0}
 h2{font-size:clamp(26px,4vw,36px);margin-bottom:10px}
 .band{padding-block:clamp(26px,4vw,56px);padding-inline:max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 .mut{color:var(--mut)}
 input,select,button{font:inherit;font-size:16px;color:inherit}
-:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input::placeholder{color:var(--mut);opacity:1}
+.uno{background:var(--azul);background-clip:text;-webkit-background-clip:text;color:transparent}
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -27,25 +31,26 @@ input,select,button{font:inherit;font-size:16px;color:inherit}
 <body>
 
 <style>
-#top{background:var(--g);color:#fff}
+#top{background:radial-gradient(120% 140% at 18% 0,#062052,var(--panel) 60%) var(--panel);color:var(--ink);border-bottom:1px solid var(--line)}
 #top h1{font-size:clamp(34px,6vw,52px)}
-#top p{margin:8px 0 0;color:var(--lime);max-width:62ch}
+#top p{margin:8px 0 0;color:var(--claro);max-width:62ch}
 .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px;margin-top:24px}
-.ctl label{display:block;font-size:14px;color:var(--lime);margin-bottom:6px}
-.ctl input,.ctl select{width:100%;min-height:46px;padding:8px 12px;border-radius:10px;border:1px solid #ffffff40;background:#ffffff14;color:#fff}
-.ctl select option{color:#10221d}
-.pre{position:relative}.pre span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--lime);font-weight:600;pointer-events:none}.ctl .pre input{padding-left:34px}
-.hint{display:block;font-size:13px;color:var(--lime);opacity:.85;margin-top:6px;line-height:1.4}
+.ctl label{display:block;font-size:14px;color:var(--claro);margin-bottom:6px}
+.ctl input,.ctl select{width:100%;min-height:46px;padding:8px 12px;border-radius:10px;border:1px solid var(--borde);background:var(--bg);color:var(--ink)}
+.ctl select option{background:var(--card);color:var(--ink)}
+.pre{position:relative}.pre span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--claro);font-weight:600;pointer-events:none}.ctl .pre input{padding-left:34px}
+.hint{display:block;font-size:13px;color:var(--claro);margin-top:6px;line-height:1.4}
 .seg{display:flex;gap:6px}
-.seg button{flex:1;min-height:46px;border-radius:10px;border:1px solid #ffffff40;background:transparent;color:#fff;cursor:pointer;font-weight:600}
-.seg button[aria-pressed=true]{background:var(--lime);color:var(--g);border-color:var(--lime)}
-.big{display:flex;flex-wrap:wrap;gap:10px 36px;margin-top:26px;padding-top:20px;border-top:1px solid #ffffff30}
-.big div{font-size:14px;color:var(--lime)}
-.big b{display:block;font:700 clamp(30px,5vw,44px)/1.05 "Inter Tight",sans-serif;color:#fff}
-.warn{margin-top:14px;padding:10px 14px;border-radius:10px;background:var(--coral);color:#2a0b05;font-weight:500;display:none}
+.seg button{flex:1;min-height:46px;border-radius:10px;border:1px solid var(--borde);background:var(--bg);color:var(--ink);cursor:pointer;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--boton);color:#fff;border-color:#4C9BFF}
+.seg button:hover,.dir button:hover{border-color:#4C9BFF}
+.big{display:flex;flex-wrap:wrap;gap:10px 36px;margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
+.big div{font-size:14px;color:var(--claro)}
+.big b{display:block;font:700 clamp(30px,5vw,44px)/1.05 "Inter Tight",sans-serif;color:var(--ink)}
+.warn{margin-top:14px;padding:10px 14px;border-radius:10px;background:var(--ojo);color:#08090D;font-weight:500;display:none}
 </style>
 <header id="top" class="band"><div class="wrap">
-  <h1>Lotaje Club 1%</h1>
+  <h1>Lotaje Club <span class="uno">1%</span></h1>
   <p>Lotes para Nasdaq, US30 y oro con la gestión vigente de Fran: stop fijo y mitad en 1R.</p>
   <div class="ctl">
     <div><label for="saldo">Saldo total (billetera + cuenta de trading), USD</label><input id="saldo" type="number" inputmode="decimal" min="0" step="50" value="6500"></div>
@@ -68,23 +73,28 @@ input,select,button{font:inherit;font-size:16px;color:inherit}
 .card .when{font-size:14px;color:var(--mut);margin:4px 0 14px}
 .lots{display:flex;gap:18px;flex-wrap:wrap;padding:14px 0;border-block:1px solid var(--line)}
 .lots div{font-size:14px;color:var(--mut)}
+/* La vela azul del club marca el resultado principal */
+.lots div{position:relative;padding-left:32px}
+.lots div::before,.lots div::after{content:"";position:absolute;background:var(--azul)}
+.lots div::before{left:7px;top:2px;bottom:2px;width:2px}
+.lots div::after{left:0;top:14px;bottom:14px;width:16px;border-radius:2px}
 .lots b{display:block;font:700 40px/1 "Inter Tight",sans-serif;color:var(--ink);margin-top:4px}
 .lots small{display:block;font-size:13px;color:var(--mut);margin-top:4px}
 .inp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
 .inp label{font-size:13px;color:var(--mut);display:block}
-.inp input{width:100%;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:6px 8px}
+.inp input{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--borde);background:var(--bg);padding:6px 8px}
 .ladder{list-style:none;margin:6px 0 0;padding:0}
 .ladder li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:15px}
 .ladder li span:last-child{font-weight:600;text-align:end}
 .px{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:14px;align-items:end}
 .px label{font-size:13px;color:var(--mut);display:block}
-.px input{width:100%;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:6px 8px}
+.px input{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--borde);background:var(--bg);padding:6px 8px}
 .dir{display:flex;gap:4px}
-.dir button{min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
-.dir button[aria-pressed=true]{background:var(--g);color:#fff;border-color:var(--g)}
+.dir button{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--borde);background:var(--bg);cursor:pointer;font-weight:600}
+.dir button[aria-pressed=true]{background:var(--boton);color:#fff;border-color:#4C9BFF}
 .foot{font-size:14px;color:var(--mut);margin-top:12px}
 .foot b{color:var(--ink)}
-.bad{color:var(--coral)}
+.bad{color:var(--mal)}
 </style>
 <section class="band"><div class="wrap">
   <h2>Lotes por mercado</h2>
